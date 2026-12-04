@@ -31,7 +31,8 @@ def merge_files:
 
 # jq program for the settings merge. Slurped inputs: [0] the user's
 # settings.json, [1] settings.partial.json. $repo carries this repo's
-# hook entries with paths already resolved (event -> [group]).
+# hook entries with paths already resolved (event -> [group]); $machine
+# the keys install.sh derives for this machine, merged over the partial.
 #
 # merge is the generic repo-keys-win merge. The hooks pass then
 # runs on its result and is deliberately NOT that merge: it drops only
@@ -61,7 +62,7 @@ def add_groups($repo):
         else .[$e.key] = ($cur | .[$i].hooks += ($g.hooks - .[$i].hooks))
         end));
 [$repo | to_entries[] | .value[] | .hooks[]? | .command | split("/") | last] as $names
-| merge_files as $merged
+| (merge_files | merge(.; $machine)) as $merged
 | (($merged.hooks // {}) | strip_managed($names) | add_groups($repo)) as $h
 | if ($h | length) > 0 then $merged | .hooks = $h else $merged end
 '
@@ -222,11 +223,20 @@ if command -v claude >/dev/null 2>&1 && [[ -f "$repo_dir/settings.partial.json" 
         fi
       fi
 
+      # A machine with ~/work keeps Claude's temp dir, which holds the
+      # session scratchpads builds land in, there rather than on /tmp.
+      machine_json='{}'
+      if [[ -d "$HOME/work" ]]; then
+        mkdir -p -m 700 "$HOME/work/.claude-tmp"
+        machine_json="$(jq -cn --arg d "$HOME/work/.claude-tmp" '{env: {CLAUDE_CODE_TMPDIR: $d}}')"
+      fi
+
       tmp="$(mktemp)"
       # Compare canonicalised JSON, not bytes: Claude Code rewrites these
       # files itself, and jq's formatting of identical data would
       # otherwise look like a change and trigger a needless rewrite.
-      if jq -s --argjson repo "$hooks_json" "$merge_def$hook_merge_prog" \
+      if jq -s --argjson repo "$hooks_json" --argjson machine "$machine_json" \
+              "$merge_def$hook_merge_prog" \
               "$settings" "$repo_dir/settings.partial.json" > "$tmp" \
          && ! diff -q <(jq -S . "$settings") <(jq -S . "$tmp") >/dev/null 2>&1; then
         bak="$(free_path "$settings.bak.$ts")"

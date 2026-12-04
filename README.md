@@ -134,6 +134,12 @@ on every machine that installed it until removed there by hand.
 `enabledPlugins` is an object, so it merges: repo plugins are added and
 machine-local plugins are kept.
 
+On a machine with `~/work`, `install.sh` also sets
+`env.CLAUDE_CODE_TMPDIR` to `~/work/.claude-tmp` (created 0700). That
+directory holds Claude Code's temp dir and session scratchpads, where
+build output lands, so they stay off `/tmp`. The key is not in
+`settings.partial.json` because the path differs per machine.
+
 `hooks` is not in this file: after a moved clone, the array merge would
 keep a hook's old path beside the new one. See [Hook merge](#hook-merge).
 
