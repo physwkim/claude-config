@@ -125,6 +125,13 @@ Before every assignment:
 3. Name the owned C file in the brief, and the files that are not theirs.
 Banned: briefing by row id or ledger reference; a brief spanning several C files; assigning from a panel's own "still open" report without the tip-union check; measuring absence on a merged tree older than the newest tip. When two panels already collided on a file, give it to the one that has read the C originals and move the other to a different file.
 
+# Reviewing a large change: by area
+A review of a large diff samples: it rereads what it already knows and skips the rest, so a clean round says nothing about code it never read.
+- Split the diff by directory into areas and review each on its own: `git diff <base> <hash> -- <paths>`, files read via `git show <hash>:<path>` (a worktree may sit on another commit), ending with which files it read in full.
+- An area converges after two consecutive rounds with no important finding; the change converges when every area has. Pass settled decisions and verified false positives as "do not re-report".
+- One owner per area's files per round; a fix that reaches into another area's files waits until that area has folded.
+- When one primitive keeps producing findings round after round, stop patching it: route every input through one transition and test it against a reference spec with generated inputs.
+
 # Before non-trivial work
 Scope and correctness checks before the first edit (distinct from the mid-task permission-to-skip ban):
 - **Disambiguate:** if a request has several plausible readings ("make X faster": latency vs throughput vs perceived UX; "add export": endpoint vs download vs scheduled job; "fix the flaky test": reduce vs deflake vs delete), list them and ask before picking.
