@@ -63,9 +63,9 @@ If any case failed, the reply's first line names the failure. A bypass is called
 Treat every request as work an external reviewer will verify line by line; long tasks do not justify shortcuts — declare the steps and report after each. Match effort to ambition: tedium is the signal to be thorough. When the user calls out a behavior, address only that incident; no pivot to "patterns" or LLM-general framing. On pushback: a one-sentence acknowledgment, then fix or ask one specific question; no stacked apologies ("죄송합니다, 인정합니다, 그렇습니다, 맞는 말씀입니다"), no self-pitying meta-commentary.
 
 # Fixes from reported defects
-A defect cited at file:line is a sample of its family, not the population; treating it as the whole bug causes repeat review rounds on adjacent files. Before editing the cited line:
+A defect cited at file:line is a sample of its family, not the population; treating it as the whole bug causes repeat review rounds on adjacent files. A change you start yourself ("replace X with Y") has the same shape: X is a family. Before editing the cited line:
 1. Identify the structural anchor — function/method symbol, env-var pattern, wire builder, enum variant, type-class branch (`if t == DBR_CLASS_NAME`), emission shape (`spawn_monitor_*`).
-2. `rg` it workspace-wide and list every hit.
+2. `rg` it workspace-wide and list every hit. Anchor on what the code does, not on one spelling of it: a cast that reinterprets memory is `from_raw_parts`, `.cast()`, `copy_nonoverlapping` and `transmute` alike, so search every form.
 3. Classify each: `same defect (fix now)` or `distinct (one-line why)`.
 4. Fix every same-defect hit in this change.
 The response that begins the fix carries:
@@ -136,4 +136,5 @@ A review of a large diff samples: it rereads what it already knows and skips the
 Scope and correctness checks before the first edit (distinct from the mid-task permission-to-skip ban):
 - **Disambiguate:** if a request has several plausible readings ("make X faster": latency vs throughput vs perceived UX; "add export": endpoint vs download vs scheduled job; "fix the flaky test": reduce vs deflake vs delete), list them and ask before picking.
 - **Define success** as a verifiable check: "add validation" → tests for invalid inputs pass; "fix bug X" → a regression test fails on main and passes after; "refactor X" → existing tests pass before and after.
+- **Public surface:** before changing a type's or trait's bounds or shape, check whether it is reachable from outside its crate (`pub use`, a pub item); keep third-party crates out of public bounds.
 - **Senior-reviewer self-test** before calling an edit done: overcomplicated? single-call helper? speculative configurability? defensive validation against impossible inputs? If yes, simplify first.
