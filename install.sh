@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install / re-install personal AI CLI config from this repo into the
-# config dirs of any installed agent CLIs (claude, codex) and caucus. Idempotent:
+# config dirs of any installed agent CLIs (claude, codex), caucus and cargo. Idempotent:
 # existing files are backed up with a timestamp suffix before being
 # replaced with a symlink.
 #
@@ -185,6 +185,31 @@ fi
 if command -v caucus >/dev/null 2>&1; then
   mkdir -p "$HOME/.caucus"
   link_one "$repo_dir/caucus/settings.toml" "$HOME/.caucus/settings.toml" "caucus:settings.toml"
+fi
+
+# cargo: ~/.cargo/config.toml stays a machine file that includes the
+# repo's. Not a symlink with the machine's keys in an included file:
+# cargo-nextest does not follow `include`, so tests would lose [env].
+if command -v cargo >/dev/null 2>&1; then
+  cargo_cfg="${CARGO_HOME:-$HOME/.cargo}/config.toml"
+  include_line="include = [{ path = \"$repo_dir/cargo/config.toml\", optional = true }]"
+  # The line an earlier run wrote, whatever clone it points at.
+  own_include='^include = \[\{ path = "[^"]*/cargo/config\.toml", optional = true \}\]$'
+  mkdir -p "$(dirname "$cargo_cfg")"
+  [[ -f "$cargo_cfg" ]] || : > "$cargo_cfg"
+  cargo_rest="$(grep -Ev "$own_include" "$cargo_cfg" || true)"
+  if grep -qxF -- "$include_line" "$cargo_cfg"; then
+    echo "ok   cargo:config.toml — already included"
+  elif grep -Eq '^[[:space:]]*include[[:space:]]*=' <<< "$cargo_rest"; then
+    echo "skip cargo:config.toml — $cargo_cfg has its own include; add $repo_dir/cargo/config.toml to it"
+  else
+    bak="$(free_path "$cargo_cfg.bak.$ts")"
+    cp "$cargo_cfg" "$bak"
+    # First line: a top-level key after a [table] header would belong to it.
+    printf '%s\n' "$include_line" "$cargo_rest" > "$cargo_cfg.tmp.$$"
+    mv "$cargo_cfg.tmp.$$" "$cargo_cfg"
+    echo "incl cargo:config.toml -> $repo_dir/cargo/config.toml (backup -> $bak)"
+  fi
 fi
 
 # Claude-only: merge repo-managed settings into ~/.claude/settings.json.

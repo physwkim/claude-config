@@ -24,6 +24,11 @@ Currently tracks:
 - `caucus/settings.toml` — global caucus settings, symlinked to
   `~/.caucus/settings.toml` when `caucus` is in PATH. caucus reads it
   only at startup.
+- `cargo/config.toml` — cargo build profile for every project on the
+  machine: dev builds without debug info or incremental compilation.
+  `install.sh` adds an `include` of it (cargo 1.94 or later) as the first
+  line of `~/.cargo/config.toml`, which stays a machine file for keys
+  such as `[env]` paths. A key set in both takes the machine's value.
 - `audit/` — long-form methodology notes kept with the config
   rather than inside any one project
   (`audit/port-translation-lessons.md`). Not symlinked anywhere.
@@ -45,9 +50,10 @@ Currently tracks:
 ## Before you run install.sh
 
 This is one person's config, not a starter template. `install.sh` writes
-to three files outside the repo — `~/.claude/CLAUDE.md` (replaced by a
-symlink to this repo), `~/.claude/settings.json` and `~/.claude.json` —
-and the settings it merges deliberately loosen Claude Code's defaults:
+to four files outside the repo — `~/.claude/CLAUDE.md` (replaced by a
+symlink to this repo), `~/.claude/settings.json`, `~/.claude.json` and
+`~/.cargo/config.toml` — and the settings it merges deliberately loosen
+Claude Code's defaults:
 
 - `permissions.defaultMode: "auto"` and
   `skipDangerousModePermissionPrompt: true` — fewer permission prompts,
